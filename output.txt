@@ -3,3 +3,22 @@ OK
 root@escbash-lab:~# ./load.sh 
 sent 50 requests: 44 OK, 6 failed
 root@escbash-lab:
+
+
+
+root@escbash-lab:~# kubectl logs deploy/demo-app |tail -n 5
+{"time": "2026-12-08T06:05:41.623Z", "level": "INFO", "message": "request started", "path": "/work", "status": null, "duration_ms": null, "trace_id": "5a3be5fbd8a54ab5a73b6cd10a252e9e"}
+{"time": "2026-12-08T06:05:41.623Z", "level": "INFO", "message": "doing work", "path": "/work", "status": null, "duration_ms": null, "trace_id": "5a3be5fbd8a54ab5a73b6cd10a252e9e"}
+{"time": "2026-12-08T06:05:41.762Z", "level": "INFO", "message": "request finished", "path": "/work", "status": 200, "duration_ms": 138.7, "trace_id": "5a3be5fbd8a54ab5a73b6cd10a252e9e"}
+{"time": "2026-12-08T06:07:47.536Z", "level": "INFO", "message": "request started", "path": "/", "status": null, "duration_ms": null, "trace_id": "f341ebc4c7e845229324b9d6955c1661"}
+{"time": "2026-12-08T06:07:47.536Z", "level": "INFO", "message": "request finished", "path": "/", "status": 200, "duration_ms": 0.1, "trace_id": "f341ebc4c7e845229324b9d6955c1661"}
+root@escbash-lab:~# 
+
+TRACE-id
+root@escbash-lab:~# grep 5a3be5fbd8a54ab5a73b6cd10a252e9e observability/demo-app.log 
+{"time": "2026-12-08T06:05:41.623Z", "level": "INFO", "message": "request started", "path": "/work", "status": null, "duration_ms": null, "trace_id": "5a3be5fbd8a54ab5a73b6cd10a252e9e"}
+{"time": "2026-12-08T06:05:41.623Z", "level": "INFO", "message": "doing work", "path": "/work", "status": null, "duration_ms": null, "trace_id": "5a3be5fbd8a54ab5a73b6cd10a252e9e"}
+{"time": "2026-12-08T06:05:41.762Z", "level": "INFO", "message": "request finished", "path": "/work", "status": 200, "duration_ms": 138.7, "trace_id": "5a3be5fbd8a54ab5a73b6cd10a252e9e"}
+root@escbash-lab:~# 
+
+
