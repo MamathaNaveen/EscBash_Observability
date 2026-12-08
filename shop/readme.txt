@@ -113,3 +113,24 @@ Where an important business event happens, for example an order is created or a 
 There are two ways to add instrumentation:
 1. you write the code yourself, or a 
 2. tool adds it for you.
+
+Manual instrumentation - you write code to measure 
+automatic : opentelemetry. 
+
+In automatic instrumentation, a tool adds the instrumentation for you, without changes to your own code. For a Python Flask application, the OpenTelemetry tool opentelemetry-instrument starts the application and wraps Flask, the HTTP client and the database driver:
+
+ Instrumentation is the code that makes an application produce telemetry data: metrics, logs and traces. An application does not produce this data by itself. Somebody has to add code that counts requests, measures time and writes log lines.
+
+
+command to record incoming request, outgoing http or database call is recorded.
+opentelemetry-instrument python app.py  - 
+
+
+	                                                Manual	                Automatic
+Code changes	                                    Yes	                    No
+Measures HTTP requests and database calls	        Yes, if you write it	Yes
+Measures business events (orders created, amount)	Yes	                    No
+Effort	                                            More	                Less
+
+
+
