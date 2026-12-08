@@ -86,3 +86,30 @@ root@escbash-lab:~/observability-shop/scripts# kubectl logs -n shop deploy/front
 2026-12-08 12:22:58,086 INFO werkzeug 127.0.0.1 - - [08/Dec/2026 12:22:58] "POST /checkout HTTP/1.1" 200 -
 root@escbash-lab:~/observability-shop/scripts# 
 
+============================================================================================================
+Instrumentation:
+
+Instrumentation produces the data. Tools like Prometheus, Loki and Jaeger only collect, store and show it. If the application is not instrumented, these tools have nothing to show.
+
+
+Logging enabled for time taken between save order and payment. 
+def create_order():
+    start = time.time()
+    REQUESTS.inc()                          # metric: count the request
+    order = save_order(request.json)
+    charge_payment(order["id"], order["amount"])
+    DURATION.observe(time.time() - start)   # metric: time taken
+    log.info("order created", extra={"order_id": order["id"]})  # log
+    return order, 201
+
+
+Where to add instrumentation
+You do not add instrumentation to every line. The useful places are:
+
+Where a request enters the service, for example the handler of POST /orders.
+Where the service calls something outside itself: the database, another service such as payment, or an external API.
+Where an important business event happens, for example an order is created or a payment fails.
+
+There are two ways to add instrumentation:
+1. you write the code yourself, or a 
+2. tool adds it for you.
