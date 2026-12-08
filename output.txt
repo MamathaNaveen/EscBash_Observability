@@ -1,0 +1,5 @@
+root@escbash-lab:~# curl http://localhost:8000
+OK
+root@escbash-lab:~# ./load.sh 
+sent 50 requests: 44 OK, 6 failed
+root@escbash-lab:
