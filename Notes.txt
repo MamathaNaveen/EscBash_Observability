@@ -1,1 +1,131 @@
+Monitoring is a part of observability. 
+
+How monitoring works
+Every monitoring setup does the same four things:
+
+Collect the data from the application and the servers.
+Store the data along with the time it was collected.
+Show the data on dashboards as graphs and numbers.
+Alert the team when a value crosses a limit.
+----------------------------------------------
+Thresholds and alerts
+The limit you set is called a threshold. Some common examples:
+
+Disk usage is above 90%
+More than 5% of requests are failing
+The website has not responded for 1 minute
+--------------------------------------------------
+Monitoring checks for problems that you already know about. Observability helps you understand problems that you did not expect.
+Known problems and new problems
+For the online shop, the team knows that some problems can happen: the website can go down, the disk can get full, or the error rate can go up. They add a check and an alert for each of these. This is monitoring.
+
+Some problems are new. For example, checkout fails only for orders with more than 10 items, and only when the payment service is busy. Nobody added a check for this, because nobody knew it could happen. To find it, the team needs detailed data from inside the services, so they can look at the failed orders and see what they have in common. This is observability.
+----------------------------TELEMETRY-----------------------------
+Telemetry data is the data that an application, a server or a cluster sends out about itself. Monitoring and observability tools work only with this data. If an application sends no telemetry data, no tool can tell you what it is doing.
+sample exmaple form orders API app. 
+1. Metrics are numbers measured over time. Example: the orders API received 120 requests in the last minute and 3 of them failed.
+2. Logs are lines of text that describe one event. Example: ERROR order 1042 failed: payment service returned 500.
+3. Traces show the path of one request through all the services. Example: checkout request 3.1 s, of which the payment service took 2.8 s.
+
+Where telemetry data comes from
+Source	Example data
+Your application code	Request count, error log lines, request traces
+Kubernetes	Pod status, pod restarts, container logs
+The server (node)	CPU, memory and disk usage
+
+
+Generate: the application creates the data, for example it adds 1 to a request counter or writes a log line.
+Collect: a tool reads the data from the application.
+Store: the data is saved with the time it was created.
+Query and show: you search the data and see it on dashboards.
+
+-------------------------------------------
+MTTD means Mean Time To Detect. It is the average time from when a problem starts until the team knows about it. In the example above, the time to detect is 25 minutes.
+
+MTTR means Mean Time To Recover. It is the average time from when a problem starts until the service works normally again. In the example, the time to recover is 70 minutes. Some teams measure MTTR from the moment of detection instead. Pick one way and use it every time.
+--------------------------SLI, SLO and SLA ------------------------------------
+SLI: what you measure
+An SLI (Service Level Indicator) is a number that shows how well the service is working for users. It is usually a percentage of good events. Examples for the shop:
+
+Percentage of checkout requests that succeed.
+Percentage of product page requests that finish in less than 300 ms.
+Percentage of health checks that return UP.
+If 9,990 out of 10,000 checkout requests succeed, the SLI is 99.9%.
+
+
+SLO: the target
+An SLO (Service Level Objective) is the target the team sets for an SLI over a time period. Example: "99.9% of checkout requests succeed over 30 days". The SLO is an internal goal for the team.
+
+SLA: the promise to customers
+An SLA (Service Level Agreement) is a written agreement with customers. It says what the provider promises and what happens if the promise is broken, for example money back. The SLA is usually lower than the SLO, so the team gets a warning before the promise is broken.
+
+
+eg:
+ there are 43000 minutues in 30 days.  and SLO objective is 99% then 43000* 99/100 is time unavilable is expected..
+
+------------------------------------metrics --------------------------
+
+demo_http_requests_total{path="/work",status="500"} 12.0
+Name: demo_http_requests_total, what is being measured. Here it is the number of HTTP requests.
+Labels: path="/work" and status="500", extra details that split the metric into groups.
+Value: 12.0, the number at this moment. Here, 12 requests to /work returned status 500.
+
+Example:
+2026-11-03 10:15:02 ERROR request to /work failed with status 500
+
+saved intp JSON 
+{"time": "2026-11-03T10:15:02Z", "level": "ERROR", "message": "request failed", "path": "/work", "status": 500, "duration_ms": 812, "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"}
+
+----------------------------traces -------------------
+A trace shows the full path of one request through all the services it touches, and how long each step took.
+trace_id 4bf92f3577b34da6a3ce929d0e0e4736
+frontend   POST /checkout        3.1 s
+  orders     POST /orders        3.0 s
+    postgres   INSERT order      0.2 s
+    payment    POST /pay         2.8 s
+
+
+----------------------------CHECK Traces logs kubectl ----------------
+kubectl logs deployment/demo-app --tail=1
+kubectl logs deployment/demo-app | grep 4bf92f3577b34da6a3ce929d0e0e4736
+{"time": "2026-11-03T10:15:01Z", "level": "INFO", "message": "request started", "path": "/work", "status": 0, "duration_ms": 0, "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"}
+{"time": "2026-11-03T10:15:02Z", "level": "ERROR", "message": "request failed", "path": "/work", "status": 500, "duration_ms": 812, "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"}
+
+
+Metrics show that something is wrong, and when it started.
+Traces show which service or step is the problem.
+Logs show the exact error or reason.
+
+One problem in the shop
+At 10:00 an alert fires: 6% of checkout requests fail.
+
+The metric checkout errors went up at 10:00. Other paths look normal, so the problem is only in checkout.
+The team opens a trace of one failed checkout from 10:05. The span for the payment service is marked as failed after 2 seconds.
+The team searches the payment logs for the trace ID of that request:
+
+What links them
+Time. All three types have a timestamp. You look at traces and logs from the same minutes where the metric went up.
+Trace ID. A log line with a trace ID points to one trace, and a trace points to the log lines of that request.
+Labels.
+The same names, such as the service name and the path, are used in metrics, logs and traces.
+
+
+-------------------------- 
+
+kubectl apply -f https://raw.githubusercontent.com/Esc-Bash/observability-lab/main/demo/demo-app.yaml
+kubectl rollout status deployment/demo-app --timeout=180s
+systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit demo-app-pf -p Restart=always -p RestartSec=3 kubectl port-forward svc/demo-app --address 127.0.0.1 8000:8000
+
+Now send traffic:
+curl -fsSL https://raw.githubusercontent.com/Esc-Bash/observability-lab/main/demo/load.sh | bash -s -- 50
+
+
+
+
+
+
+
+
+
+
 
