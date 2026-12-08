@@ -1,0 +1,88 @@
+
+The four services
+Service	Port	What it does
+frontend	8080	Shows the product page. POST /checkout places an order.
+orders	8000	The orders API. POST /orders creates an order, GET /orders/<id> reads one, GET /health returns OK.
+payment	8001	POST /pay charges the order.
+postgres	5432	The database where orders are saved.
+frontend, orders and payment are small Python Flask applications. postgres is the PostgreSQL database.
+
+
+All the code and files are in one Git repository, https://github.com/Esc-Bash/observability-lab. These are the folders you will use:
+
+app/ - the code of each service, for example app/orders/app.py
+k8s/shop/ - the Kubernetes files that deploy the shop
+k8s/monitoring/ - the files for Prometheus, Grafana and other tools, used in later topics
+scripts/ - helper scripts
+
+The helper scripts
+Three scripts in the scripts/ folder help you practise:
+
+scripts/shop-load.sh N sends N checkouts to the shop on http://127.0.0.1:8080, so that the services have traffic.
+scripts/break.sh <name> creates a problem on purpose. slow-db makes the database query in the orders API slow (about 2 seconds). payment-errors makes the payment service fail about 30% of requests.
+scripts/fix.sh <name> removes the problem again.
+
+cd /root/observability-shop
+bash scripts/shop-load.sh 20
+
+kubectl apply -f k8s/shop/frontend.yaml
+kubectl apply -f https://raw.githubusercontent.com/Esc-Bash/observability-lab/main/k8s/shop/frontend.yaml
+kubectl apply -f k8s/shop/
+
+kubectl get pods -n shop
+kubectl logs -n shop deploy/orders
+kubectl describe pod -n shop orders-5b8f7c9d6-p4wzn
+
+kubectl -n shop rollout status deploy/orders --timeout=180s
+Waiting for deployment "orders" rollout to finish: 0 of 1 updated replicas are available...
+deployment "orders" successfully rolled out
+
+kubectl -n shop port-forward svc/frontend --address 0.0.0.0 8080:8080
+
+systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit pf-frontend -p Restart=always -p RestartSec=3 kubectl -n shop port-forward svc/frontend --address 0.0.0.0 8080:8080
+systemctl status pf-frontend
+
+systemctl stop pf-frontend
+systemctl reset-failed pf-frontend
+
+git clone https://github.com/Esc-Bash/observability-lab /root/observability-shop
+cd /root/observability-shop
+ls
+
+
+kubectl apply -f k8s/shop/
+kubectl -n shop rollout status deploy/orders --timeout=180s
+kubectl get pods -n shop
+NAME                        READY   STATUS    RESTARTS   AGE
+frontend-7d9c6b5f4d-x2kq8   1/1     Running   0          95s
+orders-5b8f7c9d6-p4wzn      1/1     Running   0          95s
+payment-6c4d8b7f5-t7hjm     1/1     Running   0          95s
+postgres-7f6b9c8d4-9mxlv    1/1     Running   0          95s
+
+curl -s -o /dev/null -w '%{http_code} %{time_total}\n' http://127.0.0.1:8080/
+
+
+
+code:
+root@escbash-lab:~# systemd-run --setenv=KUBECONFIG=/root/.kube/config 
+--unit pf-frontend -p Restart=always -p RestartSec=3 kubectl -n shop po
+rt-forward svc/frontend --address 0.0.0.0 8080:8080
+Running as unit: pf-frontend.service; invocation ID: eee05ad6444143d5a403501ad0100b1e
+root@escbash-lab:~# ^C
+
+
+
+Run the load script scripts/shop-load.sh from the folder /root/observability-shop and send at least 50 checkouts.
+Read the logs of the frontend pod in the namespace shop. You see one line for every POST /checkout request.
+root@escbash-lab:~/observability-shop/scripts# ./shop-load.sh 50
+sent 50 checkouts: 50 OK, 0 failed
+root@escbash-lab:~/observability-shop/scripts# 
+
+root@escbash-lab:~/observability-shop/scripts# kubectl logs -n shop deploy/frontend |grep POST|tail -n 5
+2026-12-08 12:22:57,832 INFO werkzeug 127.0.0.1 - - [08/Dec/2026 12:22:57] "POST /checkout HTTP/1.1" 200 -
+2026-12-08 12:22:57,890 INFO werkzeug 127.0.0.1 - - [08/Dec/2026 12:22:57] "POST /checkout HTTP/1.1" 200 -
+2026-12-08 12:22:57,953 INFO werkzeug 127.0.0.1 - - [08/Dec/2026 12:22:57] "POST /checkout HTTP/1.1" 200 -
+2026-12-08 12:22:58,028 INFO werkzeug 127.0.0.1 - - [08/Dec/2026 12:22:58] "POST /checkout HTTP/1.1" 200 -
+2026-12-08 12:22:58,086 INFO werkzeug 127.0.0.1 - - [08/Dec/2026 12:22:58] "POST /checkout HTTP/1.1" 200 -
+root@escbash-lab:~/observability-shop/scripts# 
+
