@@ -304,3 +304,58 @@ Web UI - a page on port 9090 where you run queries and see the state of every ta
 Exporters - small programs that expose metrics for software you cannot change, such as node_exporter for the machine.
 Alertmanager - sends alerts. You install it in topic 11.
 
+
+Pull, not push
+Prometheus pulls. Every 15 seconds (the scrape interval) it sends an HTTP GET request to the /metrics path of each target and reads the text you saw with curl. This is called a scrape. The orders API does not send anything to Prometheus. It only answers when Prometheus asks.
+
+Because Prometheus pulls, it knows at once when a target does not answer. You will use this in the lesson on targets and the up metric.
+
+Install Prometheus:
+root@escbash-lab:~# cd /root/observability-shop
+kubectl apply -f k8s/monitoring/prometheus/
+kubectl -n monitoring rollout status deploy/prometheus --timeout=180s
+namespace/monitoring created
+configmap/prometheus-config created
+deployment.apps/prometheus created
+service/prometheus created
+Waiting for deployment "prometheus" rollout to finish: 0 of 1 updated replicas are available...
+deployment "prometheus" successfully rolled out
+root@escbash-lab:~/observability-shop# systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit pf-prometheus -p Restart=always -p RestartSec=3 kubectl -n monitoring port-forward svc/prometheus --address 0.0.0.0 9090:9090
+curl -s --max-time 5 http://127.0.0.1:9090/-/ready
+Running as unit: pf-prometheus.service; invocation ID: 49041afbade442da9d1c1717fafbed93
+root@escbash-lab:~/observability-shop# 
+
+
+sample config to pyll metrics added in prometheus.yaml file:
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: orders
+    static_configs:
+      - targets: ["orders.shop:8000"]
+
+scrape_interval - how often every target is scraped.
+scrape_configs - the list of jobs. A job is a group of targets of the same kind, with a job_name.
+static_configs and targets - the addresses to scrape, written as host:port. Prometheus adds the path /metrics by default. Another path can be set with metrics_path.
+The first job scrapes Prometheus itself, because Prometheus also exposes its own metrics.
+
+Prometheus runs in the namespace monitoring, and the orders API runs in the namespace shop. Inside the cluster a Service is reachable as <service>.<namespace>, so the target for the orders API is orders.shop:8000.
+
+load conigmap:
+root@escbash-lab:~/observability-shop# kubectl -n monitoring get configmap prometheus-config -o yaml
+
+i added orders scrape entry in prometheus.yaml file
+    scrape_configs:
+    - job_name: orders
+      scrape_interval: 15s
+      static_configs:
+        - targets: ["orders.shop:8000"]
+
+add namespace shop since prometheusis  in monitoring namespace. 
+orders_requests_total{endpoint="/orders", instance="orders.shop:8000", job="orders", method="POST", status="201"} 20
+
+
