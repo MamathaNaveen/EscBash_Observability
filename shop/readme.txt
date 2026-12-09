@@ -39,8 +39,7 @@ deployment "orders" successfully rolled out
 
 kubectl -n shop port-forward svc/frontend --address 0.0.0.0 8080:8080
 
-systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit pf-frontend -p Restart=always -p RestartSec=3 kubectl -n shop port-forward svc/frontend --address 0.0.0.0 8080:8080
-systemctl status pf-frontend
+systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit pf-frontend -p Restart=always -p RestartSec=3 kubectl -n shop port-forward svc/frontend --address 0.0.0.0 8080:8080 ; systemctl status pf-frontend
 
 systemctl stop pf-frontend
 systemctl reset-failed pf-frontend
@@ -214,6 +213,95 @@ Total requests served	Counter	It only goes up
 Memory used by a pod	Gauge	It goes up and down
 Total failed payments	Counter	It only goes up
 Orders being processed now	Gauge	It goes up and down
+
+
+Understanding logs:
+# HELP sample_job_duration_seconds Time taken to process one job.
+# TYPE sample_job_duration_seconds histogram
+sample_job_duration_seconds_bucket{le="0.1"} 120
+sample_job_duration_seconds_bucket{le="0.5"} 310
+sample_job_duration_seconds_bucket{le="1.0"} 370
+sample_job_duration_seconds_bucket{le="2.0"} 392
+sample_job_duration_seconds_bucket{le="5.0"} 399
+sample_job_duration_seconds_bucket{le="+Inf"} 400
+sample_job_duration_seconds_sum 168.4
+sample_job_duration_seconds_count 400
+
+
+310 means less than of equal to 0.5 secs 310 jobs got completed. 
+168.4 is the total number of seconds taken by all jobs.. 
+count is the total number of jobs completed within infinity times.. 
+
+so average time can be calculated as 168/400 = 0.42 seconds. 
+
+# TYPE demo_http_requests_total counter
+demo_http_requests_total{path="/",status="200"} 812
+demo_http_requests_total{path="/work",status="200"} 455
+demo_http_requests_total{path="/work",status="500"} 37
+
+
+CARDINALITY:   labels multiplier. possible outcome.. 
+The number of time series a metric creates is its cardinality.
+
+Labels	Values	Time series
+method	2 (GET, POST)	2
+method, status	2 x 5	10
+method, status, endpoint	2 x 5 x 3	30
+method, status, user_id	2 x 5 x 100,000	1,000,000
+A histogram multiplies this again by the number of buckets plus two (_sum and _count).
+
+
+user_id, order_id, email address or full URL with an ID in it, creates a new time series for every value. This is called high cardinality , can load prometeus and cause slowness.. 
+
+Good labels have a small, fixed set of values:
+Good: 		method, status, endpoint="/orders/<id>", service
+Bad: 		user_id, order_id, email, endpoint="/orders/4812"
+
+
+port forwrd for task:
+systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit sample-exporter-pf -p Restart=always -p RestartSec=3 kubectl port-forward svc/sample-exporter --address 127.0.0.1:9200 ; systemctl status sample-exporter-pf
+
+
+TASK:
+kubectl apply -f https://raw.githubusercontent.com/Esc-Bash/observability-lab/main/demo/exporter.yaml
+kubectl rollout status deploy/sample-exporter --timeout=180s
+systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit sample-exporter-pf -p Restart=always -p RestartSec=3 kubectl port-forward svc/sample-exporter --address 127.0.0.1 9200:9200
+curl -s http://127.0.0.1:9200/metrics > /root/observability/exporter-metrics.txt
+grep '^# TYPE' /root/observability/exporter-metrics.txt
+
+
+================prometheus client======================================
+prometheus_client is the official Python library for Prometheus metrics.
+
+example of metric created for SHOPPING APP:
+from prometheus_client import Counter, Histogram, Gauge
+
+REQUESTS = Counter(
+    "orders_requests_total",
+    "Total HTTP requests handled by the orders API",
+    ["method", "endpoint", "status"],
+)
+LATENCY = Histogram(
+    "orders_request_duration_seconds",
+    "Time taken to handle one request",
+    ["endpoint"],
+)
+IN_PROGRESS = Gauge(
+    "orders_in_progress",
+    "Requests the orders API is handling right now",
+)
+
+
+Type		Method							Example
+Counter		.inc() adds 1					REQUESTS.labels("POST", "/orders", "201").inc()
+Histogram	.observe(x) records one value	LATENCY.labels("/orders").observe(0.042)
+Gauge		.inc(), .dec(), .set(x)			IN_PROGRESS.inc()
+
+
+
+
+
+
 
 
 
