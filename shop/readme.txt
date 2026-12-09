@@ -297,24 +297,10 @@ Counter		.inc() adds 1					REQUESTS.labels("POST", "/orders", "201").inc()
 Histogram	.observe(x) records one value	LATENCY.labels("/orders").observe(0.042)
 Gauge		.inc(), .dec(), .set(x)			IN_PROGRESS.inc()
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Prometheus server - reads the metrics from every target and saves them.
+Time series database (TSDB) - stores each series as a list of (time, value) pairs on the disk of the Prometheus pod.
+PromQL - the query language. You learn it in topic 09.
+Web UI - a page on port 9090 where you run queries and see the state of every target.
+Exporters - small programs that expose metrics for software you cannot change, such as node_exporter for the machine.
+Alertmanager - sends alerts. You install it in topic 11.
 
