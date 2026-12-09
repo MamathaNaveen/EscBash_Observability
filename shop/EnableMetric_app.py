@@ -21,6 +21,12 @@ REQUESTS = Counter(
     ["method", "endpoint", "status"],
 )
 
+LATENCY = Histogram(
+    "orders_request_duration_seconds",
+    "Time taken to handle one request",
+    ["endpoint"],
+)
+
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("orders")
