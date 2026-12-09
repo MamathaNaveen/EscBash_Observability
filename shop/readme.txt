@@ -357,5 +357,65 @@ i added orders scrape entry in prometheus.yaml file
 
 add namespace shop since prometheusis  in monitoring namespace. 
 orders_requests_total{endpoint="/orders", instance="orders.shop:8000", job="orders", method="POST", status="201"} 20
+deploy promethreus aagain with changes above.. 
+SUCESS then run 
+root@escbash-lab:~/observability-shop/k8s/monitoring/prometheus# curl -s --max-time 5 http://127.0.0.1:9090/api/v1/targets | jq -r '.data.activeTargets[] | "\(.labels.job) \(.health) \(.lastError)"'
+prometheus up 
+root@escbash-lab:~/observability-shop/k8s/monitoring/prometheus#
+
+root@escbash-lab:~/observability-shop# curl -s --max-time 5 http://127.0.0.1:9090/api/v1/targets | jq -r '.data.activeTargets[] | "\(.labels.job) \(.health)"'
+orders up
+payment down
+prometheus up
+root@escbash-lab:~/observability-shop# ^C
+
+add simuilary node exporter as jo under prometheus
+
+run:
+kubectl -n shop rollout restart deployment/prometheus && \
+kubectl -n shop rollout status deployment/prometheus && \
+sleep 15
+
+root@escbash-lab:~/observability-shop# curl -s --max-time 5 http://127.0.0.1:9090/api/v1/targets | jq -r '.data.activeTargets[] | "\(.labels.job) \(.health)"'
+node up
+orders up
+payment down
+prometheus up
+root@escbash-lab:~/observability-shop# 
+
+
+WORKING PAGE:
+https://vm-kqwuhd5d.labs.escbash.com:9090/targets
+
+
+PROMQL:
+
+PromQL is the query language of Prometheus. You type it on the Query page of the Prometheus UI, and Grafana and alert rules use the same language.
+
+orders_requests_total{endpoint="/orders", instance="orders.shop:8000", job="orders", method="POST", status="201"}  57
+
+
+
+
+WORKED.. 
+NODE EXPORTER
+node_exporter is a small program that reads the machine numbers from files such as /proc/meminfo and /proc/stat, and exposes them on port 9100.
+
+Metric								Type	What it measures
+node_cpu_seconds_total				counter	CPU time spent in each mode (idle, user, system)
+node_memory_MemAvailable_bytes		gauge	Memory that is still free to use
+node_filesystem_avail_bytes			gauge	Free disk space on each filesystem
+node_network_receive_bytes_total	counter	Bytes received on each network interface
+node_load1							gauge	Load average over 1 minute
+
+A DaemonSet runs one pod on every node of the cluster. node_exporter must run on each machine it measures, so it is a DaemonSet.
+
+
+
+
+
+
+
+
 
 
