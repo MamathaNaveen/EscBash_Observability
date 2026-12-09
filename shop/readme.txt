@@ -190,6 +190,42 @@ Labels	path="/work",status="500"	Extra details that split the metric
 Value	37	The number at this moment
 
 
+example: 
+# HELP sample_queue_size Number of jobs waiting in the queue.
+# TYPE sample_queue_size gauge
+sample_queue_size 7
+
+
+sample_jobs_processed_total 1534
+By convention, the name of a counter ends with _total.
+counter can never go down if it goes down then it means its restarted.. 
+
+What a gauge is used for  (Things that can go down , gauge)
+Use a gauge for anything that is a current amount:
+1. Memory used by a pod, in bytes
+2. Number of requests being handled right now: demo_in_progress_requests
+3. Number of jobs waiting in a queue
+4. Temperature, disk space free, number of open connections
+
+counter - thing that can only increase like alerts use counter... 
+
+Metric	Type	Why
+Total requests served	Counter	It only goes up
+Memory used by a pod	Gauge	It goes up and down
+Total failed payments	Counter	It only goes up
+Orders being processed now	Gauge	It goes up and down
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
