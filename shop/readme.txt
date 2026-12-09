@@ -132,5 +132,65 @@ Measures HTTP requests and database calls	        Yes, if you write it	Yes
 Measures business events (orders created, amount)	Yes	                    No
 Effort	                                            More	                Less
 
+Which one to use
+Data	Library or agent	Used in topic
+Request count and latency of the orders API	Library: prometheus_client	07
+CPU, memory and disk of the machine	Agent: node_exporter	08
+Logs of all pods	Agent: Grafana Alloy	13
+Traces of every request	Agent: opentelemetry-instrument, plus the SDK for custom spans	17
+
+
+The RED method tells you what to measure for any service that receives requests, such as an API. For every service, measure three things:
+
+Rate - how many requests the service gets per second
+Errors - how many of those requests fail
+Duration - how long each request takes
+RED for the orders API
+Metric	Example value	What it tells you
+Rate	25 requests per second on POST /orders	How busy the service is
+Errors	1.5% of requests return status 500	Are users getting failures
+Duration	95% of requests finish in under 300 ms	Are users waiting too long
+
+The USE method tells you what to measure for a resource: CPU, memory, disk, network, or a pool such as database connections. For every resource, measure three things:
+
+Utilization - how much of the resource is busy, in percent
+Saturation - how much work is waiting because the resource is full
+Errors - how many operations on the resource failed
+
+
+
+USE for the shop
+Resource	Utilization	Saturation	Errors
+CPU of the machine	CPU is 85% busy	6 processes waiting for CPU (load average)	-
+Memory	5.1 GB of 6 GB used	Memory pages being swapped	Pods killed with OOMKilled
+Disk	Disk is 92% full	Disk reads and writes waiting in a queue	Disk read and write errors
+Postgres connections	18 of 20 connections in use	Requests waiting for a free connection	Connection failures
+
+Utilization alone can mislead you. A CPU at 100% is fine if nothing is waiting. When saturation goes up, requests start to wait, and users feel it as higher duration.
+
+Method	Used for	Example
+RED	Services that handle requests	orders API, payment, frontend
+USE	Resources	CPU, memory, disk, database connections
+
+Mapping TASK for each definition of order app
+db(),duration
+save_order(product_id, amount),errors
+set_status(order_id, status),errors
+charge_payment(order_id, amount),duration
+create_order(),duration
+get_order(order_id),rate
+health(),errors
+
+
+Metrics:
+demo_http_requests_total{path="/work",status="500"} 37
+Part	Example	Meaning
+Name	demo_http_requests_total	What is measured
+Labels	path="/work",status="500"	Extra details that split the metric
+Value	37	The number at this moment
+
+
+
+
 
 
