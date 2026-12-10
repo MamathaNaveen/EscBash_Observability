@@ -411,6 +411,88 @@ node_load1							gauge	Load average over 1 minute
 A DaemonSet runs one pod on every node of the cluster. node_exporter must run on each machine it measures, so it is a DaemonSet.
 
 
+==========================INSTANT Vector and Vector Range======================
+PROMQL 
+PromQL is the query language of Prometheus. You type it on the Query page of the Prometheus UI, and Grafana and alert rules use the same language.
+
+metric name:
+orders_requests_total
+orders_requests_total{endpoint="/orders"}
+orders_requests_total{endpoint="/orders", status!="201"}
+orders_requests_total{status=~"5.."}
+
+
+Return Instant Vector:
+orders_requests_total{endpoint="/orders", instance="orders.shop:8000", job="orders", method="POST", status="201"}  57
+
+Range Vector:
+Add a time range in [] and you get a range vector: for each series, all the samples in that range. With a 15 second scrape interval, [1m] gives about four samples per series:
+Units are s, m, h and d, for example [30s] or [5m]. A range vector cannot be drawn on a graph. You pass it to a function such as rate(), which turns it back into an instant vector. 
+
+Running a query with curl
+curl -s --max-time 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode query=orders_requests_total{endpoint="/orders"}' | jq '.data.resultType, (.data.result | length)'
+"vector"
+1
+
+curl -s --max-time 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode "query=$(cat /root/observability/first-query.txt)" | jq .
+
+
+A counter only goes up
+orders_requests_total is a counter. It goes up with every request and goes back to zero only when the orders pod restarts. If you draw it on a graph, you see a line that always rises. A value of 5000 does not tell you if the shop got those requests in the last minute or in the last week.
+
+What you want to know is how fast the counter grows: requests per second.
+
+
+How get numbers ???
+RATE
+What rate() does
+rate() takes a range vector of a counter and returns the average increase per second over that range:
+rate(orders_requests_total{endpoint="/orders"}[5m])  -----------rate per 5 mins.
+cuurent time to 5m previous how much was increased in counter value divide it by 5 min(convert to seconds)
+(COunter_time2 - Counter_time2)/5 *60 
+(1500-1200)/300
+
+For graph choose the right time range. 1m min becomes too flickering and 5 min can be just smoothline
+
+
+INCREASE:
+increase(orders_requests_total{endpoint="/orders"}[5m]) - diff change in 5 min interval
+
+when:
+{endpoint="/orders", method="POST", status="201"}          0.92
+{endpoint="/orders", method="POST", status="502"}          0.05
+{endpoint="/orders/<order_id>", method="GET", status="200"} 0.31
+{endpoint="/health", method="GET", status="200"}           0.20
+
+
+SUM and SUMBY
+sum(rate(orders_requests_total[5m]))
+1.48
+
+sum by (endpoint) (rate(orders_requests_total[5m]))
+0.97    === > by endpoint /orders. so /orders/<order_id> gets skipped. 
+
+final SUMBY for each endpoint becomeS:
+{endpoint="/orders"}            0.97
+{endpoint="/orders/<order_id>"} 0.31
+{endpoint="/health"}            0.20
+
+
+Other aggregate functions:
+Function	Returns
+sum			the total of the values
+avg			the average
+max, min	the largest or smallest value
+count		how many series there are
+
+
+
+
+
+
+
+
+
 
 
 
