@@ -430,10 +430,13 @@ Add a time range in [] and you get a range vector: for each series, all the samp
 Units are s, m, h and d, for example [30s] or [5m]. A range vector cannot be drawn on a graph. You pass it to a function such as rate(), which turns it back into an instant vector. 
 
 Running a query with curl
-curl -s --max-time 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode query=orders_requests_total{endpoint="/orders"}' | jq '.data.resultType, (.data.result | length)'
+curl -s --max-time 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=orders_requests_total{endpoint="/orders"}' | jq '.data.resultType, (.data.result | length)'
 "vector"
 1
 
+- | jq '.data.resultType, (.data.result | length)'
+
+requests in json format
 curl -s --max-time 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode "query=$(cat /root/observability/first-query.txt)" | jq .
 
 
@@ -484,6 +487,35 @@ sum			the total of the values
 avg			the average
 max, min	the largest or smallest value
 count		how many series there are
+
+p95 (the 95th percentile) is the time under which 95% of requests finish
+example: If the p95 latency of /orders is 0.4 seconds, then 95 out of 100 requests took 0.4 seconds or less, and 5 took longer.
+why p95 needed. cases where 95% of requsts take 02 seconds and only 5% requests take 100 secs it can alter average hence p95 helps to make decisions there..
+
+Buckets and the le label
+orders_request_duration_seconds_bucket{endpoint="/orders",le="0.05"}  40
+orders_request_duration_seconds_bucket{endpoint="/orders",le="0.1"}   85
+orders_request_duration_seconds_bucket{endpoint="/orders",le="0.25"}  96
+orders_request_duration_seconds_bucket{endpoint="/orders",le="0.5"}   99
+orders_request_duration_seconds_bucket{endpoint="/orders",le="+Inf"} 100
+
+Histogram Quantile:
+histogram_quantile(0.95,
+  sum by (le) (rate(orders_request_duration_seconds_bucket{endpoint="/orders"}[5m])))
+
+histogram_quantile(0.95, ...) - finds the bucket where 95% is reached and estimates the value inside it. The result is in seconds, for example 0.21.
+
+Average Latency:
+rate(orders_request_duration_seconds_sum[5m]) / rate(orders_request_duration_seconds_count[5m])
+
+ERROR RATE:
+error rate = failed requests per second / all requests per second
+Selecting the failed requests
+A failed request is one with a 5xx status: 500, 502, 503 and so on. The status label holds the code as text, so you match it with =~:
+sum(rate(orders_requests_total{status=~"5.."}[5m]))
+Dividing two queries:
+sum(rate(orders_requests_total{status=~"5.."}[5m])) / sum(rate(orders_requests_total[5m]))    multiple it by 100 give error rate in percentage. 
+
 
 
 
