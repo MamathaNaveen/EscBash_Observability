@@ -1,1 +1,42 @@
+Observability:
+
+Why  & What Failed : APP + INFRA + NETWORK
+
+Eg: what is disk usage in 24 hours. 
+    1000 Http requests success rate
+    memory Leak.
+    X http request tracing. 
+
+Three pillars of observability:
+metrics   :     What is the state of the sytem.   - over last 30 mins 10 requests failed. History  (WHAT)
+logs      :     why is system in this state - Go to logs of 10AM and see which request failed why it failed. (WHY) 
+traces    :     How to fix the state - from client to LB -> FE to BE -> DB how it went time takes.  also to fix it (HOW)
+
+monitoring focuses :         metrics + alerts + dashboards
+observability     :   history + tracing 
+
+how to deal with metrics since understanding is difficult using normal view . 
+
+metrics need to be fed to monitoring system and represent the min graphical format. 
+monitoring alerts users and firing metrics + alerting +  dashaborad 
+MONITRORING is BROADER involving metrics, alerting and dashboard disply. 
+
+Prometheus is monitoring platform - it can scrape data. 
+
+Using Amazon : EKS
+Uswe HELM and install packages requied. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
