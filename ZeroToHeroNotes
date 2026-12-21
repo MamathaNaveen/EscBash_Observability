@@ -83,6 +83,131 @@ Where a request enters the service, for example the handler of POST /orders.
 Where the service calls something outside itself: the database, another service such as payment, or an external API.
 Where an important business event happens, for example an order is created or a payment fails.
 
+Manual Instrumentation: we add code to track requests , orders etc.
+Automatic Instrumentation: where tool added instrumentation itself.
+  Example: For Flask application, the OpenTelemetry tool opentelemetry-instrument starts the application and wraps Flask, 
+           the HTTP client and the database driver:
+How to RUN:            opentelemetry-instrument python app.py
+what it TRACKS:        Without any code change, every incoming request and every outgoing HTTP or database call is now recorded. You will use this in topic 17.
+
+================================Instrumentation libraries vs agents =========================================================
+
+1. Instrumentation Libraries : An instrumentation library is a package that you install and import in your application code. You call its functions to create metrics, spans or log lines. The library runs inside your application process.
+
+    For Python, two libraries are used in this course:
+        prometheus_client - creates metrics and serves them on /metrics
+        the OpenTelemetry SDK - creates traces, metrics and logs
+
+from prometheus_client import Counter
+REQUESTS = Counter("orders_requests_total", "Total requests to the orders API")
+REQUESTS.inc()
+
+2. Agents:
+An agent is a separate program that collects data without you writing instrumentation code. 
+There are two kinds:
+    An agent that attaches to your application process. For example opentelemetry-instrument for Python, or the OpenTelemetry Java agent. It loads instrumentation         into the application when it starts.
+    An agent that runs next to your application and collects data from outside. 
+    Eg:   node_exporter reads CPU, memory and disk data of the machine, and Grafana Alloy reads the log files of every pod.
+
+
+
+Data	                                                       Library or agent
+Request count and latency of the orders API	Library:           prometheus_client
+CPU, memory and disk of the machine	Agent:                     node_exporter
+Logs of all pods	                                           Agent: Grafana Alloy
+Traces of every request	Agent:                                 opentelemetry-instrument, plus the SDK for custom
+
+RED METHOD
+Rate -         how many requests the service gets per second
+Errors -       how many of those requests fail
+Duration -     how long each request takes
+
+USE:
+The USE method tells you what to measure for a resource: CPU, memory, disk, network, or a pool such as database connections. For every resource, measure three things:
+Utilization - how much of the resource is busy, in percent
+Saturation - how much work is waiting because the resource is full
+Errors - how many operations on the resource failed
+
+Method	Used for	Example
+RED	                Services that handle requests	orders API, payment, frontend ==prometheus_Client
+USE	                Resources	CPU, memory, disk, database connections.          == Node_exporter
+
+FORMAT of METRICS LINE , often called as Prometheus exposition format.
+demo_http_requests_total{path="/work",status="500"} 37
+
+Example of metrics:
+# HELP sample_queue_size Number of jobs waiting in the queue.
+# TYPE sample_queue_size gauge
+sample_queue_size 7
+
+Where HELP is decription and TYPE is Metric name. 
+/metrics only shows oly the value but prometheus pulls the time it was reported and stores it in TSDB. 
+
+Exmaple of reading metrics page:
+curl -s http://127.0.0.1:9200/metrics | grep sample_queue_size
+
+Metric TYPES:
+============================================Metric TYPES===========================
+1.     Counter : whose value only goes up.  (Total)
+sample_jobs_processed_total 1534
+
+But knowing only the value has no meanring unless you know time how long it took reach that value. Rate funtion gived this details (RATE)
+
+2. GAUGE: 
+A gauge is a metric whose value can go up and down. It shows the current value of something at the moment it is read.
+Eg: Number of jobs waiting in a queue
+
+3. HISTOGRAM:
+A histogram measures how a value is spread out, usually the time requests take. It does not store every single value. It counts how many values fell into each range. These ranges are called buckets.
+Example:
+# HELP sample_job_duration_seconds Time taken to process one job.
+# TYPE sample_job_duration_seconds histogram
+sample_job_duration_seconds_bucket{le="0.1"} 120
+sample_job_duration_seconds_bucket{le="0.5"} 310
+
+
+_bucket - one line per bucket, with the count of jobs in it
+_sum - the total time of all jobs added together, in seconds
+_count - the total number of jobs
+
+Reading the output
+From the lines above you can work out:
+
+400 jobs in total (_count).
+Average time is 168.4 / 400 = 0.42 seconds (_sum divided by _count).
+310 of 400 jobs (77.5%) took 0.5 seconds or less.
+400 - 392 = 8 jobs took more than 2 seconds.
+Jobs between 0.5 and 1 second: 370 - 310 = 60.
+The average hides slow requests. Eight jobs over 2 seconds is a problem for those users, even though the average is only 0.42 seconds. In topic 09 the function ******************histogram_quantile()********** uses the buckets to find the time within which 95% of requests finish.
+
+
+===============================================Labels and high cardinality============================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
