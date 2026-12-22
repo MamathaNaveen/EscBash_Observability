@@ -331,6 +331,39 @@ Alertmanager - sends alerts. You install it in topic 11.
     
 
 
+Pull, not push
+Prometheus pulls. Every 15 seconds (the scrape interval) it sends an HTTP GET request to the /metrics path of each target and reads the text you saw with curl. This is called a scrape. The orders API does not send anything to Prometheus. It only answers when Prometheus asks.
+
+Because Prometheus pulls, it knows at once when a target does not answer. You will use this in the lesson on targets and the up metric.
+cd /root/observability-shop
+kubectl apply -f k8s/monitoring/prometheus/
+kubectl -n monitoring rollout status deploy/prometheus --timeout=180s
+systemd-run --setenv=KUBECONFIG=/root/.kube/config --unit pf-prometheus -p Restart=always -p RestartSec=3 kubectl -n monitoring port-forward svc/prometheus --address 0.0.0.0 9090:9090
+curl -s --max-time 5 http://127.0.0.1:9090/-/ready
+
+prometheus YAML file:
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: orders
+    static_configs:
+      - targets: ["orders.shop:8000"]
+
+scrape_interval - how often every target is scraped.
+scrape_configs - the list of jobs. A job is a group of targets of the same kind, with a job_name.
+static_configs and targets - the addresses to scrape, written as host:port. Prometheus adds the path /metrics by default. Another path can be set with metrics_path.
+
+
+Targets and jobs
+A target is one address that Prometheus scrapes, such as orders.shop:8000. A job is the group the target belongs to, such as orders. Prometheus adds two labels to every series it scrapes:
+orders_requests_total{endpoint="/orders", instance="orders.shop:8000", job="orders", method="POST", status="201"} 20
+
+job and instance newly added to track target address
+
 
 
 
