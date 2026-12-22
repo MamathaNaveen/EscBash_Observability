@@ -209,9 +209,115 @@ bash scripts/shop-load.sh 20
 kubectl -n shop exec deploy/frontend -- curl -s --max-time 5 http://orders:8000/metrics | grep '^orders_'
 
 
+======================Addingmetrcis to application===============================
+prometheus_client :  
+
+from prometheus_client import Counter, Histogram, Gauge
+
+REQUESTS = Counter(
+    "orders_requests_total",
+    "Total HTTP requests handled by the orders API",
+    ["method", "endpoint", "status"],
+)
+LATENCY = Histogram(
+    "orders_request_duration_seconds",
+    "Time taken to handle one request",
+    ["endpoint"],
+)
+IN_PROGRESS = Gauge(
+    "orders_in_progress",
+    "Requests the orders API is handling right now",
+)
+
+
+Type	    Method	                        Example
+Counter	    .inc() adds 1	                REQUESTS.labels("POST", "/orders", "201").inc()
+Histogram	.observe(x) records one value	LATENCY.labels("/orders").observe(0.042)
+Gauge	    .inc(), .dec(), .set(x)	        IN_PROGRESS.inc()
+
+The histogram puts each observed value into its buckets The defailt buckets go from 5ms to 10 seconds.
+
+Example of Reconding every request with Flask hooks. 
+import time
+from flask import g, request
+
+@app.before_request
+def start_timer():
+    g.start = time.time()
+
+@app.after_request
+def record_metrics(response):
+    endpoint = request.url_rule.rule if request.url_rule else "unknown"
+    REQUESTS.labels(request.method, endpoint, str(response.status_code)).inc()
+    LATENCY.labels(endpoint).observe(time.time() - g.start)
+    return response
+
+
+===============================Exposing metrics endpoint. ======================
+make_wsgi_app()                                                from prometheus_client returns a small web application that prints all metrics. 
+DispatcherMiddleware from werkzeug (installed with Flask)      sends requests for /metrics to it and every other request to your Flask app.
+
+from prometheus_client import make_wsgi_app
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
+
+app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {"/metrics": make_wsgi_app()})
+
+Comamands:
+cd /root/observability-shop
+docker build -t shop-orders:dev app/orders
+kind load docker-image shop-orders:dev
+kubectl -n shop set image deploy/orders orders=shop-orders:dev
+kubectl -n shop rollout status deploy/orders
+
+after thsi restart order for change to take effect/ 
+kubectl -n shop rollout restart deploy/orders
+kubectl -n shop rollout status deploy/orders
+
+Reading the metrics from inside the cluster:
+
+
+labels should be in the order [method, endpoint and status.]
+
+Histogram exmaple:
+orders_request_duration_seconds_bucket{endpoint="/orders",le="0.1"} 18.0
+orders_request_duration_seconds_sum{endpoint="/orders"} 1.27
+orders_request_duration_seconds_count{endpoint="/orders"} 20.0
+
+Command: clone thr repository to /root/observability-shop
+deploys frontend, orderm payment, postgrss in the namespace shop/pf-frontend.  (8080)
+
+curl -fsSL https://raw.githubusercontent.com/Esc-Bash/project-init-scripts/main/observability/topic-07-instrument-metrics/init.sh | bash
+h
 
 
 
+from flask import request
+from prometheus_client import Counter, make_wsgi_app
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
+
+Add the counter and the hook after the line app = Flask(__name__):
+REQUESTS = Counter(
+    "orders_requests_total",
+    "Total HTTP requests handled by the orders API",
+    ["method", "endpoint", "status"],
+)
+
+@app.after_request
+def record_metrics(response):
+    endpoint = request.url_rule.rule if request.url_rule else "unknown"
+    REQUESTS.labels(request.method, endpoint, str(response.status_code)).inc()
+    return response
+
+Add this line after all the routes:
+app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {"/metrics": make_wsgi_app()})
+
+python3 -m py_compile /root/observability-shop/app/orders/app.py
+
+Historgram is added g.start for metrics to accumalte
+
+
+    
+    
 
 
 
