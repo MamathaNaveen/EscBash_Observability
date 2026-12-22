@@ -192,7 +192,25 @@ demo_http_requests_total{path="/work",status="500"} 37
 
 each line is timeseries stored in TSDB 
 
-Cardinality is number of time series a mtric creates in its cardinality. 
+Cardinality is
+Number of time series a metric creates in its cardinality.
+
+High cardinality: The label whose value is diff for almost for every reqyest such user_id, order_id email etc. IN these cases prometheud uses lot of memeory becomes slow and then crash. 
+
+Good Labels: method, status, endpoint="/orders/<id>", service
+Bad: user_id, order_id, email, endpoint="/orders/4812"
+
+user_id and order_id unique hell lot of requests to monitor can crash ...
+
+====================Adding metrics to the application -======================
+
+some command from coding questions:
+bash scripts/shop-load.sh 20
+kubectl -n shop exec deploy/frontend -- curl -s --max-time 5 http://orders:8000/metrics | grep '^orders_'
+
+
+
+
 
 
 
