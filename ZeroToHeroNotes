@@ -316,9 +316,18 @@ python3 -m py_compile /root/observability-shop/app/orders/app.py
 Historgram is added g.start for metrics to accumalte
 
 =========================================DONT SKIP=====================================================================
+curl -fsSL https://raw.githubusercontent.com/Esc-Bash/project-init-scripts/main/observability/topic-07-instrument-metrics/init.sh | bash
 
+=========================PROMETHEUS ARCHITECTURE ==========================================================================
+Prometheus, how it pulls metrics from your services, where it stores them, and how to install it in the kind cluster and open its web page.
+Prometheus is an open source monitoring system. It collects metrics from your services every few seconds, stores them with the time they were collected, and lets you query them.
 
-    curl -fsSL https://raw.githubusercontent.com/Esc-Bash/project-init-scripts/main/observability/topic-07-instrument-metrics/init.sh | bash
+Prometheus server - reads the metrics from every target and saves them.
+Time series database (TSDB) - stores each series as a list of (time, value) pairs on the disk of the Prometheus pod.
+PromQL - the query language. You learn it in topic 09.
+Web UI - a page on port 9090 where you run queries and see the state of every target.
+Exporters - small programs that expose metrics for software you cannot change, such as node_exporter for the machine.
+Alertmanager - sends alerts. You install it in topic 11.
     
 
 
