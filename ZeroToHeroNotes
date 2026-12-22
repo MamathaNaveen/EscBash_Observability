@@ -315,8 +315,10 @@ python3 -m py_compile /root/observability-shop/app/orders/app.py
 
 Historgram is added g.start for metrics to accumalte
 
+=========================================DONT SKIP=====================================================================
 
-    
+
+    curl -fsSL https://raw.githubusercontent.com/Esc-Bash/project-init-scripts/main/observability/topic-07-instrument-metrics/init.sh | bash
     
 
 
