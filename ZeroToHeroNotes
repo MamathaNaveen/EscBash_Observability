@@ -183,6 +183,18 @@ The average hides slow requests. Eight jobs over 2 seconds is a problem for thos
 
 ===============================================Labels and high cardinality============================================
 
+Labels are key=value pairs they split the each metric into smaller parts atht you can filter and group. One metric getting filtered into various chunks. 
+
+# TYPE demo_http_requests_total counter
+demo_http_requests_total{path="/",status="200"} 812
+demo_http_requests_total{path="/work",status="200"} 455
+demo_http_requests_total{path="/work",status="500"} 37
+
+each line is timeseries stored in TSDB 
+
+Cardinality is number of time series a mtric creates in its cardinality. 
+
+
 
 
 
