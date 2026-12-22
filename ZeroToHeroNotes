@@ -318,7 +318,9 @@ Historgram is added g.start for metrics to accumalte
 =========================================DONT SKIP=====================================================================
 curl -fsSL https://raw.githubusercontent.com/Esc-Bash/project-init-scripts/main/observability/topic-07-instrument-metrics/init.sh | bash
 
-=========================PROMETHEUS ARCHITECTURE ==========================================================================
+=========================PROMETHEUS ARCHITECTURE 08=========================================================
+curl -fsSL https://raw.githubusercontent.com/Esc-Bash/project-init-scripts/main/observability/topic-08-prometheus/init.sh | bash
+==========================================================================
 Prometheus, how it pulls metrics from your services, where it stores them, and how to install it in the kind cluster and open its web page.
 Prometheus is an open source monitoring system. It collects metrics from your services every few seconds, stores them with the time they were collected, and lets you query them.
 
@@ -364,6 +366,116 @@ orders_requests_total{endpoint="/orders", instance="orders.shop:8000", job="orde
 
 job and instance newly added to track target address
 
+For every target, after every scrape, Prometheus writes one more series named up:
+up == 1 - the scrape worked.
+up == 0 - the scrape failed: the target did not answer, the port is wrong, or the answer was not valid metrics.
+
+check if prometheus up??
+curl -s --max-time 5 http://127.0.0.1:9090/api/v1/targets | jq -r '.data.activeTargets[] | "\(.labels.job) \(.health) \(.lastError)"'
+output:
+prometheus up
+orders down Get "http://orders.shop:8800/metrics": context deadline exceeded
+
+If didnt come up the error types:
+context deadline exceeded -     no answer came in time. With a Service address this usually means the port is wrong.
+connection refused -            the address is reached, but nothing listens on that port.
+no such host -                  the Service name or namespace is wrong.
+
+===============NODE EXPORTER==============================================================
+node_exporter is a small program that reads the machine numbers from files such as /proc/meminfo and /proc/stat, and exposes them on port 9100.
+these are USE metrics:
+
+Metric	Type	What it measures
+node_cpu_seconds_total	counter	CPU time spent in each mode (idle, user, system)
+node_memory_MemAvailable_bytes	gauge	Memory that is still free to use
+node_filesystem_avail_bytes	gauge	Free disk space on each filesystem
+node_network_receive_bytes_total	counter	Bytes received on each network interface
+node_load1	gauge	Load average over 1 minute
+
+node_exporter as a DaemonSet
+A DaemonSet runs one pod on every node of the cluster. node_exporter must run on each machine it measures, so it is a DaemonSet. Your kind cluster has one node, so it runs one pod.
+root@escbash-lab:~/observability-shop# cat k8s/monitoring/node-exporter.yaml 
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-exporter
+  namespace: monitoring
+  labels:
+    app: node-exporter
+spec:
+  selector:
+    matchLabels:
+      app: node-exporter
+  template:
+    metadata:
+      labels:
+        app: node-exporter
+    spec:
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: node-exporter
+          image: prom/node-exporter:v1.9.1
+          args:
+            - --path.procfs=/host/proc
+            - --path.sysfs=/host/sys
+            - --web.listen-address=0.0.0.0:9100
+            - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+          ports:
+            - name: metrics
+              containerPort: 9100
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 9100
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: proc
+              mountPath: /host/proc
+              readOnly: true
+            - name: sys
+              mountPath: /host/sys
+              readOnly: true
+      volumes:
+        - name: proc
+          hostPath:
+            path: /proc
+        - name: sys
+          hostPath:
+            path: /sys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: node-exporter
+  namespace: monitoring
+  labels:
+    app: node-exporter
+spec:
+  selector:
+    app: node-exporter
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: 9100
+
+
+ADD THIS IS PROMETHEUS YAML to scrape metrics.
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter.monitoring:9100"]
+      
 
 
 
